@@ -28,6 +28,17 @@ class AgentTimedOut(RuntimeError):
     """Il turno ha superato la deadline a parete."""
 
 
+DEFAULT_SYSTEM_PROMPT = (
+    "Sei un agente che opera in un loop multi-step. "
+    "La conversazione può essere compattata tra un passo e l'altro: "
+    "i messaggi più vecchi possono essere sostituiti da un segnaposto "
+    "e gli output grandi possono essere spostati in un artifact. "
+    "Non assumere che i messaggi precedenti restino disponibili. "
+    "Per conservare un'informazione, usa i tool di memoria o i file "
+    "esplicitamente consentiti."
+)
+
+
 class Agent:
 
     def __init__(
@@ -52,6 +63,7 @@ class Agent:
         artifact_store: Any = None,
         max_inline_output_chars: int = 12_000,
         context_compactor: ContextCompactor | None = None,
+        system_prompt: str | None = DEFAULT_SYSTEM_PROMPT,
     ) -> None:
 
         self.llm = llm
@@ -86,6 +98,7 @@ class Agent:
             context_project_memories
         )
         self.vector_recall = vector_recall
+        self.system_prompt = system_prompt
 
     # ==================================================
     # Cancellazione
@@ -203,12 +216,23 @@ class Agent:
                 ],
             ]
 
-        messages = [
+        messages: list[dict[str, Any]] = []
+
+        if self.system_prompt:
+
+            messages.append(
+                {
+                    "role": "system",
+                    "content": self.system_prompt,
+                }
+            )
+
+        messages.append(
             {
                 "role": "user",
                 "content": content,
             }
-        ]
+        )
 
         if self.memory is not None:
 
@@ -220,7 +244,7 @@ class Agent:
             if context:
 
                 messages.insert(
-                    0,
+                    1 if self.system_prompt else 0,
                     {
                         "role": "system",
                         "content": context,

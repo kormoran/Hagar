@@ -158,7 +158,10 @@ def test_subagent_runs_with_read_only_tools():
     assert "mailbox.send" in llm.registry.tool_names()
     assert "artifact.read" not in llm.registry.tool_names()
     assert "mailbox.inbox" not in llm.registry.tool_names()
-    assert "Contesto fornito dal padre" in str(llm.prompts[0]["content"])
+    assert any(
+        "Contesto fornito dal padre" in str(message.get("content", ""))
+        for message in llm.prompts
+    )
     assert audit.events[0][0] == "agent.spawned"
     assert audit.events[0][1]["reason"] == "test"
     assert audit.events[0][1]["agent_id"] == result.agent_id

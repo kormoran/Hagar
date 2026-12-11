@@ -127,13 +127,27 @@ def test_native_tool_call_then_final_answer():
 
     second = llm.messages[1]
 
-    assert second[0] == {
-        "role": "user",
-        "content": "ciao",
-    }
-    assert second[1]["role"] == "assistant"
-    assert second[1]["tool_calls"][0]["id"] == "c1"
-    assert second[2] == {
+    assert second[0]["role"] == "system"
+    assert "compattata" in second[0]["content"]
+    assert any(
+        message["role"] == "user"
+        and message["content"] == "ciao"
+        for message in second
+    )
+
+    assistant = next(
+        message
+        for message in second
+        if message["role"] == "assistant"
+    )
+    tool = next(
+        message
+        for message in second
+        if message["role"] == "tool"
+    )
+
+    assert assistant["tool_calls"][0]["id"] == "c1"
+    assert tool == {
         "role": "tool",
         "tool_call_id": "c1",
         "name": "demo.echo",

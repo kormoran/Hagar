@@ -229,6 +229,16 @@ Ogni passo è registrato nell'audit: domanda, scelta del tool, argomenti,
 esito, durata e risposta finale. Un audit rotto non ferma l'agente: il
 guasto viene segnalato su stderr.
 
+All'inizio del turno l'Agent inserisce un system prompt neutro
+(`DEFAULT_SYSTEM_PROMPT`) prima del contesto memoria. Descrive solo il
+meccanismo: la conversazione può essere compattata, i messaggi vecchi
+possono essere sostituiti da un segnaposto e gli output grandi possono
+essere spostati in un artifact. Non nomina Hagar come entità esterna,
+non parla di “manipolazione” e non promette al modello il controllo
+della propria context window. Il prompt vale sia per il calling nativo
+sia per il protocollo testuale; `Agent(system_prompt=None)` lo
+disattiva.
+
 L'`Agent` riceve il `Vault` ma non lo usa ancora.
 
 ## 3.5 FileSystemSandbox (`core/filesystem.py`)

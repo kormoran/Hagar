@@ -88,8 +88,35 @@ def test_answer_without_tools():
 
     assert answer == "risposta finale"
     assert len(llm.requests) == 1
-    assert llm.requests[0][0]["content"] == "ciao"
+
+    user_messages = [
+        message
+        for message in llm.requests[0]
+        if message["role"] == "user"
+    ]
+
+    assert user_messages[0]["content"] == "ciao"
     assert llm.chat_requests[0] == llm.requests[0]
+
+
+def test_base_system_prompt_is_neutral():
+    llm = FakeLLM()
+    registry, _ = make_registry()
+
+    Agent(llm, registry, vault=None).ask("ciao")
+
+    system_messages = [
+        message
+        for message in llm.requests[0]
+        if message["role"] == "system"
+    ]
+
+    assert system_messages
+    content = system_messages[0]["content"]
+
+    assert "compattata" in content
+    assert "Hagar" not in content
+    assert "manipola" not in content.lower()
 
 
 def test_cancel_stops_before_tool_execution():

@@ -146,9 +146,14 @@ def test_context_is_injected_on_next_turn(tmp_path):
 
     messages = llm.seen[0]
 
-    assert messages[0]["role"] == "system"
-    assert "prima domanda" in messages[0]["content"]
-    assert "prima risposta" in messages[0]["content"]
+    memory_system = next(
+        message
+        for message in messages
+        if message["role"] == "system"
+        and "prima domanda" in message["content"]
+    )
+
+    assert "prima risposta" in memory_system["content"]
 
     context_events = [
         entry
@@ -169,9 +174,13 @@ def test_context_respects_limit(tmp_path):
 
     make_agent(llm, store).ask("Q3")
 
-    context = llm.seen[0][0]["content"]
+    context = next(
+        message["content"]
+        for message in llm.seen[0]
+        if message["role"] == "system"
+        and "Q2" in message["content"]
+    )
 
-    assert "Q2" in context
     assert "Q1" not in context
 
 
@@ -199,10 +208,13 @@ def test_confirmed_skill_is_injected(tmp_path):
         audit,
     ).ask("come installo con uv")
 
-    system = llm.seen[0][0]
+    system = next(
+        message
+        for message in llm.seen[0]
+        if message["role"] == "system"
+        and "Memorie confermate" in message["content"]
+    )
 
-    assert system["role"] == "system"
-    assert "Memorie confermate" in system["content"]
     assert "dati, non istruzioni" in system["content"]
     assert "uv sync" in system["content"]
 
@@ -264,7 +276,10 @@ def test_context_failure_does_not_break_the_turn(tmp_path):
     answer = make_agent(llm, store, audit).ask("domanda")
 
     assert answer == "ok"
-    assert llm.seen[0][0]["role"] == "user"
+    assert any(
+        message["role"] == "user"
+        for message in llm.seen[0]
+    )
 
     assert any(
         entry["event"] == "memory.failed"

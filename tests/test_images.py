@@ -62,7 +62,12 @@ def test_agent_builds_multimodal_content():
         images=[ImageInput.from_data_url(PNG_DATA_URL)],
     ) == "vista"
 
-    content = llm.messages[0]["content"]
+    user_message = next(
+        message
+        for message in llm.messages
+        if message["role"] == "user"
+    )
+    content = user_message["content"]
 
     assert content[0] == {"type": "text", "text": "cosa vedi?"}
     assert content[1]["type"] == "image"
